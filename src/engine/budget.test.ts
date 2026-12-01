@@ -68,12 +68,18 @@ describe("computeBudget", () => {
 
 describe("the review limit", () => {
   const base = { dailyMinutes: 60, secondsPerReview: 10, newPerDayOverride: null };
-  it("caps reviews at the limit and gives new cards only the room left under limit plus 25", () => {
+  it("caps reviews at the limit and gives new cards the room left under limit plus 25", () => {
+    // Past 100 due, new cards keep a floor of 10 a day.
     expect(computeBudget({ ...base, dueToday: 120, reviewLimit: 75 })).toMatchObject({
       dueToday: 75,
-      newToday: 0,
-      paused: true,
+      newToday: 10,
+      paused: false,
     });
+    expect(computeBudget({ ...base, dueToday: 400, reviewLimit: 75 }).newToday).toBe(10);
+    // The floor never goes past a lower new-card limit.
+    expect(
+      computeBudget({ ...base, newPerDayOverride: 0, dueToday: 400, reviewLimit: 75 }).newToday,
+    ).toBe(0);
     expect(computeBudget({ ...base, dueToday: 90, reviewLimit: 75 }).newToday).toBe(10);
     expect(computeBudget({ ...base, dueToday: 30, reviewLimit: 75 }).newToday).toBe(25);
   });
@@ -82,6 +88,12 @@ describe("the review limit", () => {
     expect(
       computeBudget({ ...base, newPerDayOverride: 50, dueToday: 90, reviewLimit: 75 }).newToday,
     ).toBe(35);
+  });
+
+  it("keeps the floor even when the daily time is short, since the limit caps the day", () => {
+    expect(
+      computeBudget({ ...base, dailyMinutes: 10, dueToday: 200, reviewLimit: 75 }),
+    ).toMatchObject({ dueToday: 75, newToday: 10, paused: false });
   });
 
   it("keeps the old behaviour with no limit", () => {

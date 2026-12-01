@@ -365,12 +365,12 @@ describe("the daily review limit", () => {
     return planDay({ world, settings: roomy, states, events, scheduler, now, ...extra });
   };
 
-  it("holds 75 reviews by default and leaves no room for new cards past 100 in all", () => {
+  it("holds 75 reviews by default and keeps 10 new cards past 100 in all", () => {
     const p = plan(120);
     expect(p.dueCount).toBe(75);
     expect(p.reviewsHeldBack).toBe(45);
-    expect(p.newCount).toBe(0);
-    expect(p.budget.paused).toBe(true);
+    expect(p.newCount).toBe(10);
+    expect(p.budget.paused).toBe(false);
   });
 
   it("fills the day up to 100 with new cards", () => {
@@ -395,7 +395,7 @@ describe("the daily review limit", () => {
     const p = plan(120, {}, 75);
     expect(p.dueCount).toBe(0);
     expect(p.reviewsHeldBack).toBe(45);
-    // The day began with 120 reviews, so it still has no room for new cards.
-    expect(p.newCount).toBe(0);
+    // The day began with 120 reviews, so new cards stay at the floor of 10.
+    expect(p.newCount).toBe(10);
   });
 });
