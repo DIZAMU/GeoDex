@@ -9,6 +9,8 @@ export const NEW_CARD_COST_FACTOR = 3;
 export const DEFAULT_REVIEW_LIMIT = 75;
 /** The review limits Settings offers; null there means no limit. */
 export const REVIEW_LIMITS = [50, 75, 100, 150] as const;
+/** With a review limit, a day always brings at least this many new cards (or the new-card limit, if lower). */
+export const MIN_NEW_PER_DAY = 10;
 /** New cards pause when the due backlog exceeds the budget by more than this. */
 export const BACKLOG_PAUSE_FACTOR = 1.5;
 
@@ -18,9 +20,9 @@ export type BudgetInput = {
   secondsPerReview: number;
   newPerDayOverride: number | null;
   /**
-   * Most reviews a day holds; null or absent for no limit. With a limit, the day holds at most
-   * the limit plus the new-card limit, reviews first: due reviews past that leave no room for
-   * new cards, so a backlog shrinks instead of growing.
+   * Most reviews a day holds; null or absent for no limit. With a limit, the day holds about
+   * the limit plus the new-card limit, reviews first: due reviews past the limit take room from
+   * new cards, down to MIN_NEW_PER_DAY, so progress never stops and a backlog still shrinks.
    */
   reviewLimit?: number | null;
 };
@@ -29,7 +31,7 @@ export type Budget = {
   dueToday: number; // capped at the review limit, or 200 without one
   newToday: number;
   estimatedMinutes: number;
-  paused: boolean; // new cards paused for backlog
+  paused: boolean; // new cards paused for backlog (only without a review limit)
 };
 
 export function computeBudget(input: BudgetInput): Budget {
@@ -39,10 +41,12 @@ export function computeBudget(input: BudgetInput): Budget {
   const budgetSeconds = input.dailyMinutes * 60;
   const newLimit =
     input.newPerDayOverride !== null ? Math.max(0, input.newPerDayOverride) : MAX_NEW_PER_DAY;
-  // Room for new cards once every due review has its place: limit plus new-card limit in all.
-  const room = limit === null ? newLimit : Math.max(0, limit + newLimit - input.dueToday);
-  const paused =
-    input.dueToday * seconds > BACKLOG_PAUSE_FACTOR * budgetSeconds || (newLimit > 0 && room === 0);
+  // With a limit: room for new cards once every due review has its place (limit plus
+  // new-card limit in all), never below the minimum. The limit itself keeps the day's length
+  // in check, so the time-based pause applies only without one.
+  const floor = budgetSeconds > 0 ? Math.min(MIN_NEW_PER_DAY, newLimit) : 0;
+  const room = limit === null ? newLimit : Math.max(floor, limit + newLimit - input.dueToday);
+  const paused = limit === null && input.dueToday * seconds > BACKLOG_PAUSE_FACTOR * budgetSeconds;
   let newToday: number;
   if (paused) {
     newToday = 0;
@@ -50,7 +54,7 @@ export function computeBudget(input: BudgetInput): Budget {
     newToday = Math.min(newLimit, room);
   } else {
     const fit = Math.floor((budgetSeconds - dueToday * seconds) / (NEW_CARD_COST_FACTOR * seconds));
-    newToday = Math.min(Math.max(fit, 0), MAX_NEW_PER_DAY, room);
+    newToday = Math.min(Math.max(fit, limit === null ? 0 : floor), MAX_NEW_PER_DAY, room);
   }
   const estimatedMinutes = Math.round(
     (dueToday * seconds + newToday * NEW_CARD_COST_FACTOR * seconds) / 60,

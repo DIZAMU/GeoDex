@@ -277,3 +277,8 @@ Design decisions in ADR style, numbered, newest last. Each one says what was ask
 - **Context:** the owner lost a 19-day streak and asked for a redeem code in Settings that sets the streak again, with one code for their own use.
 - **Limits:** GeoDex has no server, so any check runs in the browser, and a learner can already change their own progress in browser storage (SECURITY.md lists that as out of scope). The code can only be kept out of the public source.
 - **Decision:** one code of 16 random characters (about 79 bits), held by the author. The source has only its SHA-256 (`STREAK_CODE_SHA256` in `src/engine/redeem.ts`), so the code cannot be read from the repository or guessed from the hash. Input ignores case, spaces and dashes. A valid code unlocks a number field. Saving stores `streakRestore: { day, days }` in the settings row, and `computeStreak` sets the run to that number on that learning day, studied or not; the next counted day adds one. Freezes and milestones are left as they were. The code can be used again; a new restore replaces the last.
+
+## 047. At least 10 new cards a day under a review limit
+
+- **Context:** with 045, a learner with more than 100 reviews due got no new cards at all until the backlog cleared, which could take weeks. The owner, with about 170 due, saw only reviews day after day.
+- **Decision:** with a review limit, new cards get the room under the limit plus the new-card limit, but never fewer than 10 (`MIN_NEW_PER_DAY`), or the new-card limit if that is lower. A day is then at most 85 answers on the way down from a backlog. The time-based pause applies only without a review limit, since the limit already caps the day. A large backlog shrinks more slowly than under 045, but learning never stops.

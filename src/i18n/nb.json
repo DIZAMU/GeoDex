@@ -111,7 +111,7 @@
     "levelProgressHelp": "Hvordan I dag viser veien til neste nivå.",
     "homeCountryHelp": "Nye land kommer først fra din egen region, deretter fra regioner lenger unna.",
     "reviewLimit": "Repetisjoner per dag",
-    "reviewLimitHelp": "Det meste en dag kan ha av repetisjoner. Nye kort fyller resten, så en dag med mange repetisjoner gir færre nye kort, og ingenting hoper seg opp. Repetisjoner over grensen venter til neste dag, eller til du velger Fortsett.",
+    "reviewLimitHelp": "Det meste en dag kan ha av repetisjoner. Nye kort fyller resten opp til grensen pluss 25, så en dag med mange repetisjoner gir færre nye kort, men aldri færre enn 10. Repetisjoner over grensen venter til neste dag, eller til du velger Fortsett.",
     "noLimit": "Ingen grense"
   },
   "nav": {

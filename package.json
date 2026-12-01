@@ -1,7 +1,7 @@
 {
   "name": "geodex",
   "private": true,
-  "version": "2.1.1",
+  "version": "2.1.2",
   "type": "module",
   "description": "Spaced-repetition geography trainer. Local-first PWA, English and Norwegian.",
   "author": "DIZAMU",
@@ -54,7 +54,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-i18next": "17.0.16",
-    "react-router": "8.4.0",
+    "react-router": "8.5.3",
     "tailwind-merge": "3.7.0",
     "topojson-client": "3.1.0",
     "ts-fsrs": "5.4.2",
