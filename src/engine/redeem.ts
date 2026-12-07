@@ -5,7 +5,7 @@
  * anyway. The hash only keeps the code itself out of the public source.
  */
 export const STREAK_CODE_SHA256 =
-  "23ab863b0624d715359e6d3f09b47c658e186ef67be06b8246110f9fb1e44741";
+  "dda678c0bda8566651df25640dcf592a44abafc87713eabac5e5fd746e99c9db";
 
 /** Upper case, with spaces, dashes and anything else that is not a letter or digit removed. */
 export function normalizeCode(input: string): string {
