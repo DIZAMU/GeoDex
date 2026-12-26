@@ -184,3 +184,28 @@ async function shot(page: Page, name: string) {
     ),
   });
 }
+
+test("an empire's hint names the empire, typing is forgiving, and the answer shows its neighbours in time", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await setUpLearner(page);
+  await page.goto("/settings?tab=topics");
+  await turnOn(page, "module-history-switch");
+  await seed(page, [{ cardId: "Q12560:map_to_empire", daysAgo: 2, rating: 1 }], true);
+  await page.goto("/session?input=typing");
+  await expect(page.getByTestId("typed-answer")).toBeVisible();
+  await page.getByTestId("hint-button").click();
+  await expect(page.getByTestId("hint")).toHaveText("Starts with O, 2 words: 7 and 6 letters");
+  // Generic words may be left out and a letter missed.
+  await page.getByTestId("typed-answer").fill("otoman");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("history-card")).toBeVisible();
+  await expect(page.getByTestId("history-capital")).toHaveText("Capital: Istanbul");
+  const rows = page.getByTestId("empire-timeline").locator("li");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.first()).toHaveAttribute("data-empire", "Q389688");
+  await expect(page.locator('[data-empire="Q12560"]')).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("empire-order")).toHaveText("Began after the Byzantine Empire.");
+  await shot(page, "empire-timeline");
+});

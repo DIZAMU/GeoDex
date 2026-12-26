@@ -181,7 +181,8 @@
     "pinHelpLandmark": "Trykk der det ligger.",
     "featureHelp": "Trykk på det på kartet.",
     "list": "Svar fra en liste",
-    "filter": "Filtrer navn"
+    "filter": "Filtrer navn",
+    "hintWords": "Begynner med {{letter}}, {{count}} ord: {{lengths}} bokstaver"
   },
   "feedback": {
     "distance": "Nålen din var {{distance}} fra byen.",
@@ -502,7 +503,14 @@
     "nowCalled": "Nå {{country}}",
     "successors": "Ble til",
     "partly": "Delvis innenfor",
-    "existed": "Fantes {{period}}"
+    "existed": "Fantes {{period}}",
+    "capital": "Hovedstad: {{city}}",
+    "timeline": {
+      "title": "Riker i de samme landene, eldst først",
+      "between": "Startet etter {{before}} og før {{after}}.",
+      "first": "Startet før {{after}}.",
+      "last": "Startet etter {{before}}."
+    }
   },
   "report": {
     "link": "Meld fra om feil",

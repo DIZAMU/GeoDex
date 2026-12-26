@@ -181,7 +181,8 @@
     "pinHelpLandmark": "Tap where it is.",
     "featureHelp": "Tap it on the map.",
     "list": "Answer from a list",
-    "filter": "Filter names"
+    "filter": "Filter names",
+    "hintWords": "Starts with {{letter}}, {{count}} words: {{lengths}} letters"
   },
   "feedback": {
     "distance": "Your pin was {{distance}} from the city.",
@@ -502,7 +503,14 @@
     "nowCalled": "Now {{country}}",
     "successors": "Became",
     "partly": "Partly inside",
-    "existed": "Existed {{period}}"
+    "existed": "Existed {{period}}",
+    "capital": "Capital: {{city}}",
+    "timeline": {
+      "title": "Empires in the same lands, oldest first",
+      "between": "Began after the {{before}} and before the {{after}}.",
+      "first": "Began before the {{after}}.",
+      "last": "Began after the {{before}}."
+    }
   },
   "report": {
     "link": "Report a wrong fact",

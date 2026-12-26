@@ -78,7 +78,7 @@ The learner never rates themselves. Grading turns what happened into an FSRS rat
 - Picking from options tests recognition only, so it never earns Easy.
 - Time runs from the question appearing to the answer. Reading the explanation never counts.
 - Pins are graded by distance: within 100 km Good, within 300 km Hard (150 and 500 km for landmarks, which are often large).
-- Typed answers accept names and aliases in both languages, ignore case, accents and punctuation, treat æ, ø, å as ae, o, aa, and allow 1 typo from 5 letters and 2 from 9. A typo that lands on another country's name (Niger, Nigeria) is wrong.
+- Typed answers accept names and aliases in both languages, ignore case, accents and punctuation, treat æ, ø, å as ae, o, aa, and allow typos on about a quarter of a name (none up to 4 letters, 1 from 5, 2 from 9, 3 from 12). Generic words such as "castle", "empire" or "lake" may be left out or mistyped. A typo is accepted only when it is strictly closer to the right name than to any other, so one that lands as near another name (Niger, Nigeria) is wrong.
 
 ## The day plan
 
