@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { HistoricalEntity } from "@/data/types";
+import { relatedEmpires } from "@/engine/empires";
 import { MIXED, parseFocus, parseLength, parseMore } from "@/engine/focus";
 import type { InputSetting } from "@/engine/types";
 import { isLocale } from "@/i18n/locales";
@@ -927,7 +928,8 @@ function groupMapState(
 
 /**
  * History outlines to draw: the one asked about while it is the prompt, and at feedback the
- * answer plus the learner's wrong pick. Never on a prompt where it would give the answer away.
+ * answer plus the learner's wrong pick, with the empires that held the same lands drawn faintly
+ * behind an empire for comparison. Never on a prompt where it would give the answer away.
  */
 function historyOutlines(
   view: Exclude<SessionView, { kind: "done" }>,
@@ -942,7 +944,21 @@ function historyOutlines(
     !o.correct && o.chosenId && q.answerKind === "history"
       ? learner.world.historyById.get(o.chosenId)
       : undefined;
-  return wrong && wrong.kind !== "former_name" ? [entity, wrong] : [entity];
+  const shown = wrong && wrong.kind !== "former_name" ? [entity, wrong] : [entity];
+  // Drawn after the answer, as lines only, so their borders show across its fill.
+  return [...shown, ...empireContext(entity, learner, shown)];
+}
+
+/** At an empire's answer: the other empires that held the same lands, oldest first. */
+function empireContext(
+  entity: HistoricalEntity,
+  learner: Learner,
+  exclude: readonly HistoricalEntity[],
+): HistoricalEntity[] {
+  if (entity.kind !== "empire") return [];
+  const empires = learner.world.history.flatMap((e) => (e.kind === "empire" ? [e] : []));
+  const skip = new Set([entity.id, ...exclude.map((e) => e.id)]);
+  return relatedEmpires(entity, empires).filter((e) => !skip.has(e.id));
 }
 
 /** History cards: the outline asked about, then the answer: the outline or today's country. */
@@ -971,11 +987,16 @@ function historyMapState(
     };
   }
   const wrongOutline = !o.correct && o.chosenId && q.answerKind === "history" ? o.chosenId : null;
+  const context = empireContext(entity, learner, []).flatMap((e) =>
+    e.id === wrongOutline ? [] : [e.id],
+  );
   return {
     focus: outlineView(entity),
     highlight: {
       target: entity.id,
       chosen: wrongOutline ?? wrongCountry,
+      context,
+      // The timeline beside the map names them; labels here would pile up on one another.
       labels: [entity.id, ...(wrongOutline ? [wrongOutline] : [])],
     },
     animate: true,

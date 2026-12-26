@@ -860,6 +860,7 @@ export function EmpireTimeline({
       <p className="text-sm" data-testid="empire-order">
         {order}
       </p>
+      <p className="text-sm text-muted-foreground">{t("history.timeline.onMap")}</p>
     </section>
   );
 }

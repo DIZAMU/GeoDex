@@ -46,6 +46,8 @@ export type MapHighlight = {
   chosen?: Ids;
   /** Shown as selected before submitting. */
   selected?: Ids;
+  /** History outlines drawn faintly for comparison, such as empires in the same lands. */
+  context?: Ids;
   /** Countries that get a name label. */
   labels?: readonly string[];
   /** Countries shaded as known (placement result, mastery views). */
@@ -506,6 +508,7 @@ export function WorldMap({
   const targets = idSet(highlight.target);
   const chosen = idSet(highlight.chosen);
   const selected = idSet(highlight.selected);
+  const context = idSet(highlight.context);
   const markers = geometry
     ? [...geometry.shapes, ...geometry.markerOnly].filter(
         (s) =>
@@ -569,7 +572,9 @@ export function WorldMap({
                     ? "chosen"
                     : selected.has(o.id)
                       ? "selected"
-                      : "plain";
+                      : context.has(o.id)
+                        ? "context"
+                        : "plain";
                 return (
                   <g key={`outline-${o.id}`}>
                     {o.clip !== null ? (
@@ -751,7 +756,7 @@ export function WorldMap({
                       key={id}
                       x={x}
                       y={y}
-                      className={`map-label map-label-outline${chosen.has(id) ? " map-label-chosen" : ""}`}
+                      className={`map-label map-label-outline${chosen.has(id) ? " map-label-chosen" : ""}${context.has(id) ? " map-label-context" : ""}`}
                       textAnchor="middle"
                       dominantBaseline="middle"
                     >

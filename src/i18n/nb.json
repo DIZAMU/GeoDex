@@ -509,7 +509,8 @@
       "title": "Riker i de samme landene, eldst først",
       "between": "Startet etter {{before}} og før {{after}}.",
       "first": "Startet før {{after}}.",
-      "last": "Startet etter {{before}}."
+      "last": "Startet etter {{before}}.",
+      "onMap": "På kartet viser stiplede linjer grensene til de andre rikene."
     }
   },
   "report": {
