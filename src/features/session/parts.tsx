@@ -7,11 +7,13 @@ import type {
   City,
   Country,
   CountryGroup,
+  Empire,
   HistoricalEntity,
   Landmark,
   PhysicalFeature,
 } from "@/data/types";
 import type { WorldData } from "@/data/world";
+import { EMPIRE_CAPITALS, relatedEmpires, spanOnAxis } from "@/engine/empires";
 import { normalizeAnswer } from "@/engine/matching";
 import type { Locale } from "@/i18n/locales";
 import { Button } from "@/ui/button";
@@ -251,10 +253,20 @@ export function TypedAnswer({
         autoComplete="off"
         className="h-12 text-lg"
       />
-      {hint ? <p className="text-muted-foreground">{hint}</p> : null}
+      {hint ? (
+        <p className="text-muted-foreground" data-testid="hint">
+          {hint}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="submit">{t("answer.check")}</Button>
-        <Button type="button" variant="outline" onClick={onHint} disabled={hint !== null}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onHint}
+          disabled={hint !== null}
+          data-testid="hint-button"
+        >
           {t("answer.hint")}
         </Button>
         <Button type="button" variant="outline" onClick={onGiveUp}>
@@ -586,6 +598,14 @@ export function HistoryCard({
               {t("history.partly")}: {names(entity.partly)}
             </p>
           ) : null}
+          {entity.kind === "empire" && EMPIRE_CAPITALS[entity.id] ? (
+            <p data-testid="history-capital">
+              {t("history.capital", { city: EMPIRE_CAPITALS[entity.id]?.[locale] })}
+            </p>
+          ) : null}
+          {entity.kind === "empire" ? (
+            <EmpireTimeline empire={entity} world={world} locale={locale} />
+          ) : null}
         </>
       )}
     </div>
@@ -773,4 +793,73 @@ export function useSessionKeys(handlers: {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+}
+
+/**
+ * The empires that held the same lands, oldest first, each with its capital and a bar for its
+ * years, the answer marked. Order and capitals stick better than separate dates.
+ */
+export function EmpireTimeline({
+  empire,
+  world,
+  locale,
+}: {
+  empire: Empire;
+  world: WorldData;
+  locale: Locale;
+}) {
+  const { t } = useTranslation();
+  const empires = world.history.flatMap((e) => (e.kind === "empire" ? [e] : []));
+  const related = relatedEmpires(empire, empires);
+  if (related.length < 2) return null;
+  const from = Math.min(...related.map((e) => e.period[0]));
+  const to = Math.max(...related.map((e) => e.period[1]));
+  const at = related.findIndex((e) => e.id === empire.id);
+  const before = related[at - 1]?.names[locale];
+  const after = related[at + 1]?.names[locale];
+  const order =
+    before && after
+      ? t("history.timeline.between", { before, after })
+      : after
+        ? t("history.timeline.first", { after })
+        : t("history.timeline.last", { before });
+  return (
+    <section className="mt-2 flex flex-col gap-2" data-testid="empire-timeline">
+      <h3 className="text-sm font-medium">{t("history.timeline.title")}</h3>
+      <ol className="flex flex-col gap-2">
+        {related.map((e) => {
+          const current = e.id === empire.id;
+          const span = spanOnAxis(e.period, from, to);
+          const capital = EMPIRE_CAPITALS[e.id]?.[locale];
+          return (
+            <li
+              key={e.id}
+              className="flex flex-col gap-1"
+              aria-current={current ? "true" : undefined}
+              data-empire={e.id}
+            >
+              <p className={cn("text-sm", current ? "font-medium" : "text-muted-foreground")}>
+                {e.names[locale]}
+                <span className="text-muted-foreground">
+                  {capital ? ` · ${capital}` : ""} · {formatPeriod(e.period, t)}
+                </span>
+              </p>
+              <div aria-hidden className="relative h-2 rounded-full bg-muted">
+                <div
+                  className={cn(
+                    "absolute inset-y-0 min-w-1 rounded-full",
+                    current ? "bg-foreground" : "bg-muted-foreground/50",
+                  )}
+                  style={{ left: `${span.left * 100}%`, width: `${span.width * 100}%` }}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-sm" data-testid="empire-order">
+        {order}
+      </p>
+    </section>
+  );
 }

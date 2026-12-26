@@ -1,6 +1,7 @@
 /**
- * Typed answer matching. Accepts names and aliases in both languages,
- * tolerates small typos, and rejects answers that are closer to a different entity.
+ * Typed answer matching. Accepts names and aliases in both languages, tolerates typos (about a
+ * quarter of a long name), lets generic words such as "castle" or "empire" be left out or
+ * mistyped, and rejects answers that are as close or closer to a different entity.
  */
 
 const LETTER_FOLDS: [RegExp, string][] = [
@@ -54,11 +55,105 @@ export function editDistance(a: string, b: string): number {
   return (d[a.length] as number[])[b.length] as number;
 }
 
-/** Typos allowed for a name of this normalized length: 0 up to 4, 1 for 5 to 8, 2 from 9. */
+/**
+ * Typos allowed for a name of this normalized length: none up to 4 letters (Iran, Iraq), then
+ * a quarter of the name, at least 1 from 5 letters and at least 2 from 9.
+ */
 export function typoThreshold(length: number): number {
   if (length <= 4) return 0;
-  if (length <= 8) return 1;
-  return 2;
+  return Math.max(length <= 8 ? 1 : 2, Math.floor(length / 4));
+}
+
+/**
+ * Words that say what kind of thing a name is, not which one. A name without them is accepted
+ * too ("Neuschwanstein" for Neuschwanstein Castle), when what is left still names one thing.
+ */
+const GENERIC_WORDS = new Set([
+  // English
+  "castle",
+  "palace",
+  "gate",
+  "cathedral",
+  "church",
+  "basilica",
+  "temple",
+  "mosque",
+  "tower",
+  "bridge",
+  "mount",
+  "mountain",
+  "mountains",
+  "lake",
+  "river",
+  "sea",
+  "ocean",
+  "desert",
+  "island",
+  "islands",
+  "empire",
+  "dynasty",
+  "kingdom",
+  "national",
+  "park",
+  "falls",
+  "canal",
+  "square",
+  "statue",
+  "wall",
+  "of",
+  "city",
+  "great",
+  // Norwegian
+  "slott",
+  "slottet",
+  "borg",
+  "porten",
+  "port",
+  "katedral",
+  "katedralen",
+  "kirke",
+  "kirken",
+  "tempel",
+  "tempelet",
+  "moske",
+  "moskeen",
+  "tarn",
+  "tarnet",
+  "bro",
+  "broen",
+  "fjell",
+  "fjellet",
+  "innsjo",
+  "innsjoen",
+  "elv",
+  "elva",
+  "elven",
+  "havet",
+  "hav",
+  "orken",
+  "orkenen",
+  "oy",
+  "oya",
+  "oyene",
+  "riket",
+  "rike",
+  "dynastiet",
+  "kongeriket",
+  "nasjonalpark",
+  "fossen",
+  "kanalen",
+  "plassen",
+  "statuen",
+  "muren",
+  "store",
+  "av",
+]);
+
+/** The name without generic words, or null when that leaves less than four letters. */
+export function withoutGenericWords(normalized: string): string | null {
+  const kept = normalized.split(" ").filter((word) => !GENERIC_WORDS.has(word));
+  const core = kept.join(" ");
+  return core !== normalized && core.replace(/ /g, "").length >= 4 ? core : null;
 }
 
 /** Something that can be named: a country, a capital, a currency, a language. */
@@ -71,45 +166,57 @@ export type MatchResult =
 
 type Index = { id: string; name: string; normalized: string }[];
 
+/** Every accepted name, and each one without its generic words, normalized. */
 export function buildIndex(entities: readonly Answerable[]): Index {
   return entities.flatMap((entity) =>
-    [...new Set(entity.names)].map((name) => ({
-      id: entity.id,
-      name,
-      normalized: normalizeAnswer(name),
-    })),
+    [...new Set(entity.names)].flatMap((name) => {
+      const normalized = normalizeAnswer(name);
+      const core = withoutGenericWords(normalized);
+      return [
+        { id: entity.id, name, normalized },
+        ...(core ? [{ id: entity.id, name, normalized: core }] : []),
+      ];
+    }),
   );
 }
 
 /**
  * Matches typed input against the target's accepted names. Exact matches always win.
- * A typo is accepted only if the input is not also within the typo threshold of a name
- * belonging to another entity (Niger vs Nigeria, Austria vs Australia).
+ * A typo is accepted when it is within the target name's threshold and strictly closer to the
+ * target than to any other entity (Niger vs Nigeria, Austria vs Australia stay wrong). Generic
+ * words may be left out of the input or the name ("nauschwanstein" for Neuschwanstein Castle).
  */
 export function matchAnswer(input: string, targetId: string, index: Index): MatchResult {
   const typed = normalizeAnswer(input);
   if (typed === "") return { kind: "wrong", nearestId: null };
+  const typedCore = withoutGenericWords(typed);
+  const forms = typedCore ? [typed, typedCore] : [typed];
 
-  const exact = index.find((entry) => entry.normalized === typed);
-  if (exact) {
-    return exact.id === targetId
-      ? { kind: "exact", id: targetId, matched: exact.name }
-      : { kind: "wrong", nearestId: exact.id };
+  for (const form of forms) {
+    const exact = index.filter((entry) => entry.normalized === form);
+    if (exact.length === 0) continue;
+    const ids = new Set(exact.map((entry) => entry.id));
+    const hit = exact.find((entry) => entry.id === targetId);
+    // A bare core shared by two things ("Victoria" for a lake and falls) names neither.
+    if (hit && ids.size === 1) return { kind: "exact", id: targetId, matched: hit.name };
+    if (!hit) return { kind: "wrong", nearestId: exact[0]?.id ?? null };
   }
 
   let bestTarget: { name: string; distance: number } | null = null;
-  let otherWithinThreshold = false;
+  let bestOther = Number.POSITIVE_INFINITY;
   for (const entry of index) {
-    const distance = editDistance(typed, entry.normalized);
-    if (distance > typoThreshold(entry.normalized.length)) continue;
-    if (entry.id === targetId) {
-      if (!bestTarget || distance < bestTarget.distance)
-        bestTarget = { name: entry.name, distance };
-    } else {
-      otherWithinThreshold = true;
+    for (const form of forms) {
+      const distance = editDistance(form, entry.normalized);
+      if (entry.id === targetId) {
+        if (distance > typoThreshold(entry.normalized.length)) continue;
+        if (!bestTarget || distance < bestTarget.distance)
+          bestTarget = { name: entry.name, distance };
+      } else if (distance < bestOther) {
+        bestOther = distance;
+      }
     }
   }
-  if (bestTarget && !otherWithinThreshold) {
+  if (bestTarget && bestTarget.distance < bestOther) {
     return { kind: "typo", id: targetId, matched: bestTarget.name, distance: bestTarget.distance };
   }
   return { kind: "wrong", nearestId: resolveNearest(typed, index) };

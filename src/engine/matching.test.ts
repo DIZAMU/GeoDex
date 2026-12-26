@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildIndex, editDistance, matchAnswer, normalizeAnswer, typoThreshold } from "./matching";
+import {
+  buildIndex,
+  editDistance,
+  matchAnswer,
+  normalizeAnswer,
+  typoThreshold,
+  withoutGenericWords,
+} from "./matching";
 
 const index = buildIndex([
   { id: "DEU", names: ["Germany", "Tyskland"] },
@@ -34,7 +41,7 @@ describe("editDistance", () => {
   });
 
   it("uses length-based thresholds", () => {
-    expect([4, 5, 8, 9].map(typoThreshold)).toEqual([0, 1, 1, 2]);
+    expect([4, 5, 8, 9, 15, 21].map(typoThreshold)).toEqual([0, 1, 2, 2, 3, 5]);
   });
 });
 
@@ -80,5 +87,40 @@ describe("matchAnswer", () => {
 
   it("treats empty input as wrong", () => {
     expect(matchAnswer("  ", "DEU", index)).toEqual({ kind: "wrong", nearestId: null });
+  });
+});
+
+describe("forgiving typing", () => {
+  const places = buildIndex([
+    { id: "039", names: ["Southern Europe", "Sør-Europa"] },
+    { id: "151", names: ["Eastern Europe", "Øst-Europa"] },
+    { id: "155", names: ["Western Europe", "Vest-Europa"] },
+    { id: "NEU", names: ["Neuschwanstein Castle", "Neuschwanstein"] },
+    { id: "BRA", names: ["Brandenburg Gate", "Brandenburger Tor"] },
+    { id: "GGB", names: ["Golden Gate Bridge"] },
+    { id: "Q2277", names: ["Roman Empire", "Romerriket"] },
+    { id: "Q12544", names: ["Byzantine Empire", "Østromerriket"] },
+    { id: "LV", names: ["Lake Victoria"] },
+    { id: "VF", names: ["Victoria Falls"] },
+  ]);
+
+  it("allows about a quarter of a long name to be mistyped", () => {
+    expect(matchAnswer("south europe", "039", places)).toMatchObject({ kind: "typo" });
+    expect(matchAnswer("nauschwenstein castle", "NEU", places)).toMatchObject({ kind: "typo" });
+    expect(matchAnswer("brandenburgh gait", "BRA", places)).toMatchObject({ kind: "typo" });
+  });
+
+  it("lets generic words be left out or mistyped", () => {
+    expect(matchAnswer("nauschwenstein", "NEU", places)).toMatchObject({ kind: "typo" });
+    expect(matchAnswer("nauschwenstein gate", "NEU", places)).toMatchObject({ kind: "typo" });
+    expect(matchAnswer("Brandenburg", "BRA", places)).toMatchObject({ kind: "exact" });
+    expect(matchAnswer("roman", "Q2277", places)).toMatchObject({ kind: "exact" });
+    expect(withoutGenericWords("golden gate bridge")).toBe("golden");
+  });
+
+  it("still refuses a name that is as close to something else", () => {
+    expect(matchAnswer("east europe", "039", places).kind).toBe("wrong");
+    expect(matchAnswer("victoria", "LV", places).kind).toBe("wrong");
+    expect(matchAnswer("byzantine", "Q2277", places).kind).toBe("wrong");
   });
 });

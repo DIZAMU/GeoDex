@@ -3,10 +3,12 @@ onlyBuiltDependencies:
   - workerd
 
 # Patched versions for advisories in build and dev tools (workbox-build, wrangler's local
-# runtime, the minifier). None of them ship in the app.
+# runtime, the minifier, semver inside babel and sharp). None of them ship in the app.
 overrides:
   fast-uri: ^3.1.9
   serialize-javascript: ^7.1.3
   workbox-build>glob: ^14.0.2
   ws: ^8.23.0
   terser: ^5.51.3
+  semver@^6: ^6.3.2
+  semver@^7: ^7.8.6

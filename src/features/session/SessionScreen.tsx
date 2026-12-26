@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { XIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -473,24 +474,26 @@ function Panel({
     const answer = q.answer;
     const hintText = (() => {
       if (!view.hint) return null;
+      // The name being asked for: the empire or former state itself for history cards, the
+      // asked-for country (not the card's stand-in) for country answers.
       const target =
-        q.answerKind === "group"
-          ? (group?.names[locale] ?? "")
-          : q.answerKind === "landmark"
-            ? (landmark?.names[locale] ?? "")
-            : q.answerKind === "feature"
-              ? (physical?.names[locale] ?? "")
-              : q.answerKind === "capital"
-                ? (country.capitals.find((c) => c.roles.includes("primary"))?.names[locale] ?? "")
-                : q.answerKind === "currency"
-                  ? (country.currencies[0]?.names[locale] ?? "")
-                  : q.answerKind === "language"
-                    ? (country.officialLanguages[0]?.names[locale] ?? "")
-                    : country.names[locale];
-      return t("answer.hintStarts", {
-        letter: target.charAt(0).toUpperCase(),
-        count: target.replace(/\s/g, "").length,
-      });
+        q.answerKind === "history"
+          ? (past?.names[locale] ?? "")
+          : q.answerKind === "group"
+            ? (group?.names[locale] ?? "")
+            : q.answerKind === "landmark"
+              ? (landmark?.names[locale] ?? "")
+              : q.answerKind === "feature"
+                ? (physical?.names[locale] ?? "")
+                : q.answerKind === "capital"
+                  ? (country.capitals.find((c) => c.roles.includes("primary"))?.names[locale] ?? "")
+                  : q.answerKind === "currency"
+                    ? (country.currencies[0]?.names[locale] ?? "")
+                    : q.answerKind === "language"
+                      ? (country.officialLanguages[0]?.names[locale] ?? "")
+                      : (learner.world.byId.get(q.correctIds[0] ?? "")?.names[locale] ??
+                        country.names[locale]);
+      return hintFor(target, locale, t);
     })();
     return (
       <div className="flex flex-col gap-4 lg:gap-6">
@@ -1006,4 +1009,17 @@ function featureMapState(
     animate: true,
     padding: 0.12,
   };
+}
+
+/** "Starts with R, 2 words: 5 and 6 letters" for a hint, or one word's letter count. */
+export function hintFor(target: string, locale: string, t: TFunction): string {
+  const words = target.split(/[\s-]+/).filter(Boolean);
+  const letter = target.charAt(0).toUpperCase();
+  if (words.length < 2) {
+    return t("answer.hintStarts", { letter, count: target.replace(/\s/g, "").length });
+  }
+  const lengths = new Intl.ListFormat(locale, { type: "conjunction" }).format(
+    words.map((w) => String(w.length)),
+  );
+  return t("answer.hintWords", { letter, count: words.length, lengths });
 }

@@ -282,3 +282,13 @@ Design decisions in ADR style, numbered, newest last. Each one says what was ask
 
 - **Context:** with 045, a learner with more than 100 reviews due got no new cards at all until the backlog cleared, which could take weeks. The owner, with about 170 due, saw only reviews day after day.
 - **Decision:** with a review limit, new cards get the room under the limit plus the new-card limit, but never fewer than 10 (`MIN_NEW_PER_DAY`), or the new-card limit if that is lower. A day is then at most 85 answers on the way down from a backlog. The time-based pause applies only without a review limit, since the limit already caps the day. A large backlog shrinks more slowly than under 045, but learning never stops.
+
+## 048. More forgiving typing
+
+- **Context:** typed answers allowed 2 typos at most, so "south europe" for Southern Europe (3 edits) and a misspelled long landmark name were marked wrong, and every word of a name had to be typed.
+- **Decision:** a quarter of the name may be mistyped, rounded down (1 from 5 letters, 2 from 9, 3 from 12, 5 from 20), with none up to 4 letters so Iran and Iraq stay apart. Generic words ("castle", "gate", "empire", "lake", and Norwegian ones such as "slott" and "riket") may be left out or mistyped, on either side, as long as what is left has 4 letters or more. A typo is accepted only when it is strictly closer to the right name than to any other name, which replaces the old rule that rejected a typo within reach of any other name. A bare core shared by two things ("Victoria" for a lake and falls) names neither. An accepted typo still grades as Hard.
+
+## 049. Empire hints and an empire timeline
+
+- **Context:** the hint on an empire card used the card's stand-in country, so the Roman Empire gave "Starts with I". Empires that held the same lands (Achaemenid, Roman, Byzantine, Ottoman) are hard to tell apart by outline, and their dates do not stick on their own.
+- **Decision:** the hint names the thing asked for, and for a name of several words gives each word's length. An empire's answer card shows its capital, and the empires that shared at least half the countries of the smaller of the two, oldest first, each with its capital and a bar for its years on a shared axis, the answer marked, and a line saying what it came after and before. Order and capitals are easier to hold than separate dates, and Constantinople and Istanbul show the same city under the two empires that held it. Mali has no capital listed: it is not known for certain.
