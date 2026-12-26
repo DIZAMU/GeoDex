@@ -207,5 +207,12 @@ test("an empire's hint names the empire, typing is forgiving, and the answer sho
   await expect(rows.first()).toHaveAttribute("data-empire", "Q389688");
   await expect(page.locator('[data-empire="Q12560"]')).toHaveAttribute("aria-current", "true");
   await expect(page.getByTestId("empire-order")).toHaveText("Began after the Byzantine Empire.");
+  // The empires that held the same lands are drawn faintly behind the answer.
+  await expect(page.locator('[data-testid="history-outline"][data-state="context"]')).toHaveCount(
+    3,
+  );
+  await expect(
+    page.locator('[data-testid="history-outline"][data-history="Q12560"]'),
+  ).toHaveAttribute("data-state", "target");
   await shot(page, "empire-timeline");
 });

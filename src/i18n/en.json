@@ -509,7 +509,8 @@
       "title": "Empires in the same lands, oldest first",
       "between": "Began after the {{before}} and before the {{after}}.",
       "first": "Began before the {{after}}.",
-      "last": "Began after the {{before}}."
+      "last": "Began after the {{before}}.",
+      "onMap": "On the map, dashed lines show the borders of the other empires."
     }
   },
   "report": {
