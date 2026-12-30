@@ -74,13 +74,26 @@ export function ratingForPhase(rating: Rating, phase: CardPhase | undefined): Ra
   return rating === 2 && (phase === "learning" || phase === "relearning") ? 3 : rating;
 }
 
-/** Pin grading: distance in km to the rating. Cities 100/300 km. */
-export const PIN_GOOD_KM = 100;
-export const PIN_HARD_KM = 300;
+/** Pin grading: distance in km to the rating. Cities 150/400 km on a region map. */
+export const PIN_GOOD_KM = 150;
+export const PIN_HARD_KM = 400;
 export type PinLimits = { goodKm: number; hardKm: number };
 export const CITY_PIN: PinLimits = { goodKm: PIN_GOOD_KM, hardKm: PIN_HARD_KM };
-/** Landmarks are often large (a reef, a desert, a national park): 150/500 km. */
-export const LANDMARK_PIN: PinLimits = { goodKm: 150, hardKm: 500 };
+/** Landmarks are often large (a reef, a desert, a national park): 200/600 km. */
+export const LANDMARK_PIN: PinLimits = { goodKm: 200, hardKm: 600 };
+
+/**
+ * A zoomed-out map makes a small slip of the finger a long way on the ground: on a phone
+ * showing the whole world, one millimetre is a few hundred kilometres. The limits grow with
+ * the map's zoom so a pin is graded on where the learner meant, not on tap precision.
+ */
+export const PIN_ZOOM_SCALE = { subregion: 1, continent: 1.5, world: 2.5 } as const;
+export type PinZoom = keyof typeof PIN_ZOOM_SCALE;
+
+export function pinLimits(base: PinLimits, zoom: PinZoom = "subregion"): PinLimits {
+  const scale = PIN_ZOOM_SCALE[zoom];
+  return { goodKm: base.goodKm * scale, hardKm: base.hardKm * scale };
+}
 
 export function gradePin(
   distanceKm: number,

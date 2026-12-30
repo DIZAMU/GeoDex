@@ -4,6 +4,7 @@ import {
   grade,
   gradePin,
   LANDMARK_PIN,
+  pinLimits,
   ratingForPhase,
   rollingMedian,
 } from "./grading";
@@ -63,19 +64,27 @@ describe("rollingMedian", () => {
 });
 
 describe("gradePin", () => {
-  it("grades by distance: 100 km Good, 300 km Hard, beyond Again", () => {
+  it("grades by distance: 150 km Good, 400 km Hard, beyond Again", () => {
     expect(gradePin(0)).toEqual({ rating: 3, correct: true });
-    expect(gradePin(100)).toEqual({ rating: 3, correct: true });
-    expect(gradePin(101)).toEqual({ rating: 2, correct: true });
-    expect(gradePin(300)).toEqual({ rating: 2, correct: true });
-    expect(gradePin(301)).toEqual({ rating: 1, correct: false });
+    expect(gradePin(150)).toEqual({ rating: 3, correct: true });
+    expect(gradePin(151)).toEqual({ rating: 2, correct: true });
+    expect(gradePin(400)).toEqual({ rating: 2, correct: true });
+    expect(gradePin(401)).toEqual({ rating: 1, correct: false });
   });
 
-  it("is looser for landmarks: 150 km Good, 500 km Hard", () => {
-    expect(gradePin(150, LANDMARK_PIN)).toEqual({ rating: 3, correct: true });
-    expect(gradePin(151, LANDMARK_PIN)).toEqual({ rating: 2, correct: true });
-    expect(gradePin(500, LANDMARK_PIN)).toEqual({ rating: 2, correct: true });
-    expect(gradePin(501, LANDMARK_PIN)).toEqual({ rating: 1, correct: false });
+  it("is looser for landmarks: 200 km Good, 600 km Hard", () => {
+    expect(gradePin(200, LANDMARK_PIN)).toEqual({ rating: 3, correct: true });
+    expect(gradePin(201, LANDMARK_PIN)).toEqual({ rating: 2, correct: true });
+    expect(gradePin(600, LANDMARK_PIN)).toEqual({ rating: 2, correct: true });
+    expect(gradePin(601, LANDMARK_PIN)).toEqual({ rating: 1, correct: false });
+  });
+
+  it("grows the limits as the map zooms out", () => {
+    expect(pinLimits(LANDMARK_PIN, "subregion")).toEqual({ goodKm: 200, hardKm: 600 });
+    expect(pinLimits(LANDMARK_PIN, "continent")).toEqual({ goodKm: 300, hardKm: 900 });
+    expect(pinLimits(LANDMARK_PIN, "world")).toEqual({ goodKm: 500, hardKm: 1500 });
+    // Saint Basil's on a world map, 700 km off: right, but Hard.
+    expect(gradePin(700, pinLimits(LANDMARK_PIN, "world"))).toEqual({ rating: 2, correct: true });
   });
 });
 
