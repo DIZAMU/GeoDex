@@ -11,7 +11,7 @@ import {
   languageDistractors,
 } from "@/engine/distractors";
 import { haversineKm } from "@/engine/geo";
-import { CITY_PIN, gradePin, LANDMARK_PIN } from "@/engine/grading";
+import { CITY_PIN, gradePin, LANDMARK_PIN, type PinZoom, pinLimits } from "@/engine/grading";
 import { gradeTaps, groupNameDistractors, pickFromPools, pickMember } from "@/engine/groups";
 import { type Answerable, buildIndex, matchAnswer } from "@/engine/matching";
 import { createRng, shuffle } from "@/engine/random";
@@ -71,7 +71,13 @@ export type AnswerFormat =
   | { kind: "typed" }
   | { kind: "map"; view: MapView; selectable?: string[] }
   /** Tap the spot on the map; graded by distance to `target` [lon, lat]. */
-  | { kind: "pin"; view: MapView; target: [number, number] }
+  | {
+      kind: "pin";
+      view: MapView;
+      target: [number, number];
+      /** How far out the map is zoomed; the distance limits grow with it. */
+      zoom?: PinZoom;
+    }
   /** Tap a physical feature: rivers, lakes, ranges, deserts, seas and oceans respond. */
   | { kind: "feature"; view: MapView }
   /** Tap every member, then check. `sometimes` taps are neither right nor wrong. */
@@ -527,6 +533,7 @@ function cityQuestion(
         kind: "pin",
         view: mapView(country, ctx.world.countries, mapLevel),
         target: [city.lon, city.lat],
+        zoom: mapLevel,
       },
       answerKind: "country",
       correctIds: [city.id],
@@ -616,6 +623,7 @@ function landmarkQuestion(
         kind: "pin",
         view: mapView(country, ctx.world.countries, mapLevel),
         target: [landmark.lon, landmark.lat],
+        zoom: mapLevel,
       },
       answerKind: "landmark",
       correctIds: [landmark.id],
@@ -1231,7 +1239,10 @@ export function checkPin(question: Question, at: [number, number]): CheckResult 
   if (question.answer.kind !== "pin") throw new Error("Not a pin question");
   const [lon, lat] = question.answer.target;
   const distanceKm = Math.round(haversineKm(at[0], at[1], lon, lat));
-  const limits = question.type === "landmark_to_map" ? LANDMARK_PIN : CITY_PIN;
+  const limits = pinLimits(
+    question.type === "landmark_to_map" ? LANDMARK_PIN : CITY_PIN,
+    question.answer.zoom,
+  );
   const { rating, correct } = gradePin(distanceKm, limits);
   return { correct, typo: false, chosenId: null, distanceKm, rating, pinned: at };
 }
